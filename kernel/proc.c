@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "pinfo.h"
 
 struct cpu cpus[NCPU];
 
@@ -701,4 +702,34 @@ procdump(void)
     printk("%d %s %s", p->pid, state, p->name);
     printk("\n");
   }
+}
+
+// Copy one pinfo record per in-use process to user address addr.
+// Returns the number of records written, or -1 on a bad address.
+int
+getpinfo(uint64 addr, int max)
+{
+  struct proc *p;
+  struct proc *me = myproc();
+  struct pinfo info;
+  int n = 0;
+
+  for(p = proc; p < &proc[NPROC] && n < max; p++){
+    acquire(&p->lock);
+    if(p->state == UNUSED){
+      release(&p->lock);
+      continue;
+    }
+    info.pid = p->pid;
+    info.state = p->state;
+    safestrcpy(info.name, p->name, sizeof(info.name));
+    info.nsyscall = 0;  // TODO: p->nsyscall once Misbah's 1.4 lands
+    release(&p->lock);
+
+    if(copyout(me->pagetable, me->sz, addr + n * sizeof(info),
+               (char *)&info, sizeof(info)) < 0)
+      return -1;
+    n++;
+  }
+  return n;
 }

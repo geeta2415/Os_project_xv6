@@ -110,3 +110,18 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+// getpinfo(struct pinfo *buf, int max)
+// Copies one record per in-use process to user address buf.
+uint64
+sys_getpinfo(void)
+{
+  uint64 buf;
+  int max;
+
+  argaddr(0, &buf);
+  argint(1, &max);
+  if(max <= 0)
+    return -1;
+  return getpinfo(buf, max);
+}
