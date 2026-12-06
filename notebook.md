@@ -39,46 +39,49 @@ usertrap () at kernel/trap.c:81
 $3 = 0x0
 ~~~
 
-### gdb trace B: second system call (read)
+### gdb trace B: second system call (write)
 ~~~
-Trace B: read system call
-
-(gdb) delete
-(gdb) b sys_read
-Breakpoint 2 at 0x80004bd4: file kernel/sysfile.c, line 70.
+(gdb) b sys_write
+Breakpoint 1 at 0x80004c1c: file kernel/sysfile.c, line 84.
 (gdb) c
 Continuing.
 
-Thread 2 hit Breakpoint 2, sys_read () at kernel/sysfile.c:70
-70	{
+Thread 1 hit Breakpoint 1, sys_write () at kernel/sysfile.c:84
+84	{
+(gdb) c
+Continuing.
+
+Thread 1 hit Breakpoint 1, sys_write () at kernel/sysfile.c:84
+84	{
 (gdb) bt
-#0  sys_read () at kernel/sysfile.c:70
+#0  sys_write () at kernel/sysfile.c:84
 #1  0x00000000800027e0 in syscall () at kernel/syscall.c:146
 #2  0x0000000080002560 in usertrap () at kernel/trap.c:68
 #3  0x0000003ffffff09c in ?? ()
-(gdb) p p->name
-Attempt to extract a component of a value that is not a structure pointer.
 (gdb) p cpus[$tp].proc->name
-$4 = "sh", '\000' <repeats 13 times>
+$1 = "init", '\000' <repeats 11 times>
 (gdb) p/x cpus[$tp].proc->trapframe->a7
-$5 = 0x5
+$2 = 0x10
 (gdb) finish
-Run till exit from #0  sys_read () at kernel/sysfile.c:70
+Run till exit from #0  sys_write () at kernel/sysfile.c:84
 0x00000000800027e0 in syscall () at kernel/syscall.c:146
 146	    p->trapframe->a0 = syscalls[num]();
-Value returned is $6 = 1
+Value returned is $3 = 1
 (gdb) n
-intr_get () at kernel/riscv.h:327
-327	  return (x & SSTATUS_SIE) != 0;
+usertrap () at kernel/trap.c:81
+81	  if (killed(p))
+(gdb) p/x cpus[$tp].proc->trapframe->a0
+$4 = 0x1
 
-Note: p inside sys_read is a different variable (the user buffer address), so I used cpus[$tp].proc to get the process. The n after finish stepped into an inlined helper, so a0 was not printed for read.
+Notes: I continued once past the first write stop and traced the second one. I used cpus[$tp].proc instead of p because inside sys_write a local variable named p hides the process pointer.
 ~~~
 
 ### What I recorded
-- Backtrace: syscall() was called by usertrap() (kernel/trap.c:68), which was entered from the trampoline code.
-- Trace A: process init, a7 = 0xf (15), return value 0.
-- Trace B: process sh, a7 = 0x5 (read), sys_read returned 1.
+- Backtrace: sys_write() was called by syscall() (kernel/syscall.c:146), which was called by usertrap() (kernel/trap.c:68), which was entered from the trampoline code (gdb shows it as ??).
+- Trace A (first call): process init, a7 = 0xf (15, SYS_open), return value 0.
+- Trace B (write): process init, a7 = 0x10 (16, SYS_write), sys_write returned 1, and a0 = 0x1 afterwards.
 - The return value is written into the saved register p->trapframe->a0 at kernel/syscall.c line 146.
+- write returned 1 because the user printf prints one character at a time (putc in user/printf.c).
 
 ### Steps from ecall to the first line of sys_getpinfo
 1. My program calls getpinfo(). This is not the real kernel code. It is a tiny stub that usys.pl generates into user/usys.S.
