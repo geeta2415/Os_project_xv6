@@ -114,3 +114,14 @@ Notes: I continued once past the first write stop and traced the second one. I u
 8. Now the first line of sys_getpinfo runs. It reads its arguments from the trapframe with argaddr(0, ...) and argint(1, ...).
 
 On the way back (not part of the question, but I noticed it in the trace): the return value is stored in p->trapframe->a0. usertrap() goes to usertrapret(), then userret restores the registers and sret returns to user mode, where my program sees a0 as the return value of getpinfo().
+
+### Task 1.4: where nsyscall is reset (Misbah)
+I added `int nsyscall` to `struct proc`. `syscall()` increments it once at the top of every system call, and `allocproc()` sets it to 0.
+
+I reset it in `allocproc()` because every process starts there, whether it is the first process or a child made by fork. So a child never inherits its parent's count, and a recycled slot in the process table never keeps the count of the old process that used it. If I reset it anywhere else, like in `freeproc()`, I could miss one of these cases.
+
+The increment does not need a lock because only the process itself writes `nsyscall`, from its own kernel code, and a process runs on only one CPU at a time. The only other reader is `getpinfo()` in another process. It can read a value that is slightly out of date, but that is fine for a statistics counter.
+
+`exec` does not call `allocproc()`, so the count keeps going across an `exec`.
+
+Test: I temporarily made `getpinfo` copy `p->nsyscall` (not committed, because that line belongs to Geeta's task 1.2). `ps` then showed init 23, sh 9 and ps 3. After I ran `ls`, sh went up to 21 while init stayed at 23 and the new ps process started again at 3.
