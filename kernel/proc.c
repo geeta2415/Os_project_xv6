@@ -723,7 +723,7 @@ getpinfo(uint64 addr, int max)
     info.pid = p->pid;
     info.state = p->state;
     safestrcpy(info.name, p->name, sizeof(info.name));
-    info.nsyscall = 0;  // TODO: p->nsyscall once Misbah's 1.4 lands
+    info.nsyscall = p->nsyscall;
     release(&p->lock);
 
     if(copyout(me->pagetable, me->sz, addr + n * sizeof(info),
