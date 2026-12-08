@@ -125,3 +125,14 @@ The increment does not need a lock because only the process itself writes `nsysc
 `exec` does not call `allocproc()`, so the count keeps going across an `exec`.
 
 Test: I temporarily made `getpinfo` copy `p->nsyscall` (not committed, because that line belongs to Geeta's task 1.2). `ps` then showed init 23, sh 9 and ps 3. After I ran `ls`, sh went up to 21 while init stayed at 23 and the new ps process started again at 3.
+## Entry 2 (Geeta Bai and Misbah): predictions for 2.4 (written before measuring)
+
+For three spin processes with CPUS=1, I think each one will get about a third of the CPU, so around 33% each. spin never sleeps, so all three are always runnable. xv6 round robin just goes through them one by one and gives each a time slice every turn, so nobody should get more than the others.
+
+For three spin processes with CPUS=3, I think each spin gets its own CPU, so each one runs almost the whole time. Their rticks should be close to T, the number of ticks we wait. So each is nearly 100% of one CPU, but only about a third of the total machine.
+
+For two spin and one iobound with CPUS=1, I think the two spin get about 45% each and iobound gets 5% or less. iobound does a small burst and then calls pause(1), so it sleeps most of the time. When it is sleeping it is not RUNNABLE, so scheduler() skips it. It also often gives up the CPU before the timer tick arrives, so very few ticks get counted for it.
+
+For two spin and one iobound with CPUS=3, the two spin each get their own CPU, so rticks should be near T for both. iobound should still be small, for the same reason as above.
+
+These are only guesses. I will add the measured numbers next to them after 2.4 and explain any difference.
