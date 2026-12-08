@@ -139,6 +139,8 @@ UPROGS=\
 	$U/_kill\
 	$U/_ln\
 	$U/_ps\
+	$U/_spin\
+	$U/_iobound\
 	$U/_ls\
 	$U/_mkdir\
 	$U/_rm\
