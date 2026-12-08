@@ -52,3 +52,11 @@ Got: an explanation of how these functions cooperate and how the locking works
 Verified: yes - traced it in gdb myself and used Claude to check my answers
 Used: to check my own understanding ahead of Milestone 3. No code was written with AI
 Link: https://claude.ai/share/8b7409d2-befc-48ec-8310-5a068384f04a
+
+## 2026-12-08 [GB] Milestone 2, task 2.4 predictions
+Tool:     Claude 
+Asked:    explain concepts 
+Got:      explanations  of how everything works
+Verified: will compare with measured data in 2.4 and explain any difference later
+Used:     pasted into notebook.md
+
