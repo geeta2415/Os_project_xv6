@@ -60,3 +60,10 @@ Got:      explanations  of how everything works
 Verified: will compare with measured data in 2.4 and explain any difference later
 Used:     pasted into notebook.md
 
+
+## 2026-12-09 [GB] Milestone 2, tasks 2.1 and 2.4
+Tool:     Claude 
+Asked:    concepts and understanding and feedback on findings of 2.4
+Got:      feedback and concepts 
+Verified: result match , usertests -q passed on CPUS=1
+Used:  I can explain the lock use in user trap and kerneltrap

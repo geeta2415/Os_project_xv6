@@ -136,3 +136,14 @@ For two spin and one iobound with CPUS=1, I think the two spin get about 45% eac
 For two spin and one iobound with CPUS=3, the two spin each get their own CPU, so rticks should be near T for both. iobound should still be small, for the same reason as above.
 
 These are only guesses. I will add the measured numbers next to them after 2.4 and explain any difference.
+### Entry 2, measured results (T = 500 ticks, round robin)
+
+With CPUS=1 and three spin processes, each one got 167 rticks out of 500, so exactly a third each. This matches what we guessed. Round robin gives every runnable process one slice per turn, and spin never sleeps, so nobody gets more than the others.
+
+With CPUS=3 and three spin processes we got 503, 513 and 503. Each spin gets its own CPU so each ran for about the whole 500 ticks, which is almost 100% of one CPU but only a third of the machine. It is a little above 500. We did not check why, but I think the pause in schedtest can run a few ticks longer than T.
+
+For two spin and one iobound with CPUS=1 the spins got 250 each and iobound got 0. We guessed iobound would get about 5%, so we were wrong here. Its nsched was 250, so scheduler() picked it every tick. But it does a short burst and calls pause(1), so it goes to sleep before the timer tick arrives. rticks only counts ticks that arrive while the process is running, so it never got counted. While it sleeps it is not RUNNABLE, so the two spins split the CPU 50/50.
+
+With CPUS=3 and two spin plus iobound the spins got 491 and 487 and iobound got 0, for the same reason. The spins are a bit under 500 probably because the shell and schedtest use a little CPU too.
+
+Limitation: counting by ticks cannot see CPU use that is shorter than one tick, so iobound looks like it uses nothing even though it runs. We also only did one run per setup, so we do not know how much the numbers vary.
