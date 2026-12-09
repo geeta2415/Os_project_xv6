@@ -727,6 +727,9 @@ getpinfo(uint64 addr, int max)
     info.state = p->state;
     safestrcpy(info.name, p->name, sizeof(info.name));
     info.nsyscall = p->nsyscall;
+    info.rticks = p->rticks;
+    info.nsched = p->nsched;
+    info.tickets = 0;  // TODO: p->tickets in task 3.1
     release(&p->lock);
 
     if(copyout(me->pagetable, me->sz, addr + n * sizeof(info),
