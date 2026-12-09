@@ -14,6 +14,7 @@ main(int argc, char *argv[])
 {
   int pids[MAXCHILD];
   int n = 0;
+  int status = 0;
 
   if(argc < 3){
     fprintf(2, "usage: schedtest T workload...\n");
@@ -29,6 +30,7 @@ main(int argc, char *argv[])
     int pid = fork();
     if(pid < 0){
       fprintf(2, "schedtest: fork failed\n");
+      status = 1;
       break;
     }
     if(pid == 0){
@@ -43,12 +45,23 @@ main(int argc, char *argv[])
   pause(T);
 
   int got = getpinfo(buf, 64);
-  for(int c = 0; c < n; c++){
-    for(int j = 0; j < got; j++){
-      if(buf[j].pid == pids[c]){
-        printf("%d,%s,%d,%d,%d\n", buf[j].pid, buf[j].name,
-               buf[j].tickets, buf[j].rticks, buf[j].nsched);
-        break;
+  if(got < 0){
+    fprintf(2, "schedtest: getpinfo failed\n");
+    status = 1;
+  } else {
+    for(int c = 0; c < n; c++){
+      int found = 0;
+      for(int j = 0; j < got; j++){
+        if(buf[j].pid == pids[c]){
+          printf("%d,%s,%d,%d,%d\n", buf[j].pid, buf[j].name,
+                 buf[j].tickets, buf[j].rticks, buf[j].nsched);
+          found = 1;
+          break;
+        }
+      }
+      if(!found){
+        fprintf(2, "schedtest: pid %d not found (did its exec fail?)\n", pids[c]);
+        status = 1;
       }
     }
   }
@@ -57,5 +70,5 @@ main(int argc, char *argv[])
     kill(pids[c]);
   for(int c = 0; c < n; c++)
     wait(0);
-  exit(0);
+  exit(status);
 }
