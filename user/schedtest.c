@@ -1,10 +1,14 @@
 #include "kernel/types.h"
+#include "kernel/pinfo.h"
 #include "user/user.h"
 
 #define MAXCHILD 16
 
+static struct pinfo buf[64];
+
 // usage: schedtest T workload1 [workload2 ...]
-// Forks one child per workload, waits T ticks, then kills and reaps them.
+// Forks one child per workload, waits T ticks, prints one CSV line per
+// child (pid,name,tickets,rticks,nsched), then kills and reaps them.
 int
 main(int argc, char *argv[])
 {
@@ -37,6 +41,17 @@ main(int argc, char *argv[])
   }
 
   pause(T);
+
+  int got = getpinfo(buf, 64);
+  for(int c = 0; c < n; c++){
+    for(int j = 0; j < got; j++){
+      if(buf[j].pid == pids[c]){
+        printf("%d,%s,%d,%d,%d\n", buf[j].pid, buf[j].name,
+               buf[j].tickets, buf[j].rticks, buf[j].nsched);
+        break;
+      }
+    }
+  }
 
   for(int c = 0; c < n; c++)
     kill(pids[c]);
