@@ -1,0 +1,13 @@
+cpus,workload,pid,name,tickets,rticks,nsched,T
+1,3spin,8,spin,0,167,167,500
+1,3spin,9,spin,0,167,167,500
+1,3spin,10,spin,0,167,167,500
+1,2spin+iobound,12,spin,0,250,250,500
+1,2spin+iobound,13,spin,0,250,250,500
+1,2spin+iobound,14,iobound,0,0,250,500
+3,3spin,4,spin,0,503,508,500
+3,3spin,5,spin,0,513,514,500
+3,3spin,6,spin,0,503,507,500
+3,2spin+iobound,8,spin,0,491,491,500
+3,2spin+iobound,9,spin,0,487,488,500
+3,2spin+iobound,10,iobound,0,0,499,500
