@@ -142,6 +142,7 @@ UPROGS=\
 	$U/_spin\
 	$U/_iobound\
 	$U/_schedtest\
+	$U/_tickettest\
 	$U/_ls\
 	$U/_mkdir\
 	$U/_rm\

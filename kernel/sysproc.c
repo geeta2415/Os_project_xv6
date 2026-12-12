@@ -125,3 +125,18 @@ sys_getpinfo(void)
     return -1;
   return getpinfo(buf, max);
 }
+
+uint64
+sys_settickets(void)
+{
+  int n;
+
+  argint(0, &n);
+  if(n < 1 || n > 1000)
+    return -1;
+  struct proc *p = myproc();
+  acquire(&p->lock);
+  p->tickets = n;
+  release(&p->lock);
+  return 0;
+}
