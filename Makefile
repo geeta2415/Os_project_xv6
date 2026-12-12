@@ -66,6 +66,10 @@ DETFLAGS = -ffile-prefix-map=$(CURDIR)=.
 
 CFLAGS = -Wall -Werror -Wno-unknown-attributes -O -fno-omit-frame-pointer -ggdb -gdwarf-2
 CFLAGS += $(DETFLAGS)
+
+# Scheduler policy: make qemu SCHED=RR (default) or SCHED=LOTTERY
+SCHED ?= RR
+CFLAGS += -DSCHED_$(SCHED)
 CFLAGS += -march=rv64gc
 CFLAGS += -std=gnu99
 CFLAGS += -MD
