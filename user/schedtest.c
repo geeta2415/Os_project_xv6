@@ -34,8 +34,17 @@ main(int argc, char *argv[])
       break;
     }
     if(pid == 0){
-      char *args[] = { argv[i], 0 };
-      exec(argv[i], args);
+      char *name = argv[i];
+      for(char *q = name; *q; q++){
+        if(*q == ':'){
+          *q = 0;
+          if(settickets(atoi(q + 1)) < 0)
+            fprintf(2, "schedtest: bad ticket count\n");
+          break;
+        }
+      }
+      char *args[] = { name, 0 };
+      exec(name, args);
       fprintf(2, "schedtest: exec %s failed\n", argv[i]);
       exit(1);
     }
