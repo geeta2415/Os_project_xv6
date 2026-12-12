@@ -92,3 +92,9 @@ Tool: Claude Sonnet 5.5 (Anthropic), chat interface Asked: to explain sys_pause,
 2026-12-12 [MK] Milestone 3, practice questions
 
 Tool: Claude Sonnet 5.5 (Anthropic), chat interface Asked: for practice questions on my Milestone 3 topics so I could test myself Got: a six-question multiple-choice quiz on why p->lock is held across swtch, handling stale process states between counting and picking, the one-lock-at-a-time rule, expected shares for 10 and 30 tickets, ticket inheritance at fork, and the nothing-runnable case Verified: yes - checked the answers and explanations against the Milestone 3 text of the handout and my own scheduler() code Used: to test my own understanding only. No code or notebook text was written with AI. 
+## 2026-12-12 [GB] Milestone 3, tasks 3.3B, 3.4 and notebook entry 3
+Tool:     Claude 
+Asked:    how to merge Misbah's branch into mine with git, explanation of proportional share and why p->lock is released by the next process
+Got:      it commands and conceptual explanations; no scheduler code
+Verified:schedtest 500 spin:10 spin:30 gave 130 and 375 rticks (about 25.7% and 74.3%); usertests -q passed for RR and LOTTERY with CPUS=1 and CPUS=3
+Used:    ran the merge commands myself; all scheduler code was written by Misbah and me

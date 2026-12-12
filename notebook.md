@@ -147,3 +147,15 @@ For two spin and one iobound with CPUS=1 the spins got 250 each and iobound got 
 With CPUS=3 and two spin plus iobound the spins got 491 and 487 and iobound got 0, for the same reason. The spins are a bit under 500 probably because the shell and schedtest use a little CPU too.
 
 Limitation: counting by ticks cannot see CPU use that is shorter than one tick, so iobound looks like it uses nothing even though it runs. We also only did one run per setup, so we do not know how much the numbers vary.
+
+## Entry 3 (Geeta Bai and Misbah): lottery scheduler
+
+### (a) Locking design
+
+The lottery scheduler in scheduler() works in two passes. In pass 1 we loop over proc[], take one p->lock at a time, add up p->tickets of the RUNNABLE processes into total, and release the lock before moving to the next process. We never hold two p->lock at once, so two CPUs scanning the table cannot deadlock by taking locks in opposite orders. Then we draw winner = krand() % total. krand() has its own spinlock because up to 3 CPUs call it at the same time and the state update must be atomic. In pass 2 we loop again, again one lock at a time, and check p->state == RUNNABLE under the lock. Pass 1 released every lock, so by now a process may have been run by another CPU, killed or put to sleep, which is why we re-check. If winner is smaller than p->tickets we set it RUNNING and swtch to it while holding its lock, otherwise we subtract its tickets and go on. Two CPUs cannot both run the same process, because a process is only picked while its p->lock is held and its state is RUNNABLE, and the first CPU changes it to RUNNING before releasing the lock. If total is 0 we skip pass 2 and the CPU still reaches wfi. If the processes changed and nobody got picked, found stays 0 and the CPU waits in wfi until the next timer interrupt, then draws again.
+
+The random seed is 31535, which is Misbah's student ID (it is only five digits, so the handout's six-digit rule needs checking).
+
+### (b) A bug we hit
+
+While adding rticks in milestone 2, the kernel panicked at boot with scause=0xd, stval=0x0 and "panic: kerneltrap", before the shell started. addr2line on sepc pointed to holding() in spinlock.c:84, so a lock function was called with a NULL pointer. Stack dumps in gdb did not show the caller, so in the end I printed kernel/trap.c around kerneltrap() and found the cause: my sed edit used the wrong line numbers. It deleted the comment and left the old yield() after the new block, so yield() ran on every trap, even when no process was running. I deleted the stray line, restored the comment and the kernel booted. Lesson: print the exact lines with grep -n or sed -n before editing by line number, and check afterwards.
