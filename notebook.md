@@ -147,3 +147,50 @@ For two spin and one iobound with CPUS=1 the spins got 250 each and iobound got 
 With CPUS=3 and two spin plus iobound the spins got 491 and 487 and iobound got 0, for the same reason. The spins are a bit under 500 probably because the shell and schedtest use a little CPU too.
 
 Limitation: counting by ticks cannot see CPU use that is shorter than one tick, so iobound looks like it uses nothing even though it runs. We also only did one run per setup, so we do not know how much the numbers vary.
+
+## Entry 3 (Milestone 3): Replace the policy
+
+### Misbah's part (3.1 Tickets, 3.2 Randomness, 3.3 Part A)
+
+**Seed (task 3.2).**
+The seed is `31535`, which is Misbah's student ERP. Our ERPs have only five
+digits, so there is no sixth digit to take; I used the whole ERP. I wrote it
+as `31535` without a leading zero, because in C a leading zero makes the
+literal octal and would give a different number. `ksrand` turns a seed of 0
+into 1, because xorshift stays at 0 forever once it reaches 0.
+
+**(a) Locking design (my part).**
+- `p->tickets` is a field of `struct proc` and is protected by `p->lock`.
+  `settickets` takes `p->lock` when it writes it. `allocproc` resets it to 10
+  and `kfork` copies the parent's value, both while holding the process's lock.
+- The random number state is protected by its own spinlock, `randlock`. Up to
+  3 CPUs call `krand()` from `scheduler()` at the same time. Without the lock,
+  two of them could read the same state and draw the same number, or corrupt
+  it. `ksrand` runs once on CPU 0 in `main()` after `procinit()`, before the
+  other CPUs start, so the lock is initialised before anyone uses it.
+- Pass 1 of the lottery takes one `p->lock` at a time, adds the tickets of
+  RUNNABLE processes to `total`, and releases the lock before moving to the
+  next process. It never holds two proc locks, because that risks deadlock
+  between CPUs and causes the `sched locks` panic at `swtch`.
+- If `total == 0`, `found` stays 0, so the CPU still reaches `wfi` instead of
+  spinning.
+- Process states can change between pass 1 and pass 2: another CPU can run the
+  process, `kill` can change it, or it can go to sleep. So `total` is only a
+  snapshot, and pass 2 must check `RUNNABLE` again while holding the winner's
+  `p->lock`.
+
+**(b) One bug.**
+I did not hit a runtime bug in my part of M3. Most of my time went into
+understanding the code before writing it: why `p->lock` is held across
+`swtch`, why pass 1 may only hold one proc lock at a time, and why a process
+can stop being RUNNABLE between counting tickets and picking the winner. I
+also had to work out where each edit goes (`proc.h`, `proc.c`, `sysproc.c`,
+`syscall.h`, `syscall.c`, `user.h`, `usys.pl`) and why the kernel must be
+rebuilt with `make clean` when `SCHED` changes, because the Makefile does not
+track flag changes.
+
+**Build and test notes (my part).**
+- `SCHED` is chosen at build time: `make qemu SCHED=RR` (default) or
+  `make qemu SCHED=LOTTERY`. Run `make clean` when switching.
+- RR build, CPUS=1: `schedtest 30 spin spin` gave 15 and 15 ticks.
+- The LOTTERY build compiles with no errors.
