@@ -460,8 +460,26 @@ scheduler(void)
     // total == 0: found stays 0, so this CPU still reaches wfi below.
     if (total > 0) {
       int winner = krand() % total;
-      // PART B starts here (total and winner are in scope)
-      (void)winner;  // Part B removes this line
+      // Pass 2: walk the table again, one p->lock at a time, and run the
+      // process whose ticket range contains winner.
+      for (p = proc; p < &proc[NPROC]; p++) {
+        acquire(&p->lock);
+        if (p->state == RUNNABLE) {
+          if (winner < p->tickets) {
+            p->state = RUNNING;
+            p->nsched++;
+            c->proc = p;
+            swtch(&c->context, &p->context);
+            mycpu()->intena = 0;
+            c->proc = 0;
+            found = 1;
+            release(&p->lock);
+            break;
+          }
+          winner -= p->tickets;
+        }
+        release(&p->lock);
+      }
     }
 #else
     for (p = proc; p < &proc[NPROC]; p++) {
