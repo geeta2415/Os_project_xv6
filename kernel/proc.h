@@ -90,6 +90,7 @@ struct proc {
   int pid;              // Process ID
   int rticks;           // timer ticks that arrived while this process was running
   int nsched;           // times the scheduler picked this process
+  int tickets;                 // lottery tickets (task 3.1)
 
   // wait_lock must be held when using this:
   struct proc *parent; // Parent process

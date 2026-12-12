@@ -128,6 +128,7 @@ found:
   p->nsyscall = 0;
   p->rticks = 0;
   p->nsched = 0;
+  p->tickets = 10;             // default tickets (task 3.1)
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
@@ -278,6 +279,7 @@ kfork(void)
     return -1;
   }
   np->sz = p->sz;
+  np->tickets = p->tickets;    // child inherits parent tickets (task 3.1)
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
@@ -729,7 +731,7 @@ getpinfo(uint64 addr, int max)
     info.nsyscall = p->nsyscall;
     info.rticks = p->rticks;
     info.nsched = p->nsched;
-    info.tickets = 0;  // TODO: p->tickets in task 3.1
+    info.tickets = p->tickets;
     release(&p->lock);
 
     if(copyout(me->pagetable, me->sz, addr + n * sizeof(info),
