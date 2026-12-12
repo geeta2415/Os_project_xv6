@@ -448,6 +448,22 @@ scheduler(void)
     intr_off();
 
     int found = 0;
+#ifdef SCHED_LOTTERY
+    // Pass 1: count tickets of RUNNABLE processes, one p->lock at a time.
+    int total = 0;
+    for (p = proc; p < &proc[NPROC]; p++) {
+      acquire(&p->lock);
+      if (p->state == RUNNABLE)
+        total += p->tickets;
+      release(&p->lock);
+    }
+    // total == 0: found stays 0, so this CPU still reaches wfi below.
+    if (total > 0) {
+      int winner = krand() % total;
+      // PART B starts here (total and winner are in scope)
+      (void)winner;  // Part B removes this line
+    }
+#else
     for (p = proc; p < &proc[NPROC]; p++) {
       acquire(&p->lock);
       if (p->state == RUNNABLE) {
@@ -469,6 +485,7 @@ scheduler(void)
       }
       release(&p->lock);
     }
+#endif
     if (found == 0) {
       // nothing to run; stop running on this core until an interrupt.
       asm volatile("wfi");
