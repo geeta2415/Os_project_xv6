@@ -4,6 +4,10 @@
 #include "riscv.h"
 #include "defs.h"
 
+#ifndef SEED
+#define SEED 31535
+#endif
+
 volatile static int started = 0;
 
 // start() jumps here in supervisor mode on all CPUs.
@@ -20,7 +24,7 @@ main()
     kvminit();          // create kernel page table
     kvminithart();      // turn on paging
     procinit();         // process table
-    ksrand(31535);  // seed the lottery random numbers (task 3.2)
+    ksrand(SEED);  // seed the lottery random numbers (task 3.2)
     trapinit();         // trap vectors
     trapinithart();     // install kernel trap vector
     plicinit();         // set up interrupt controller

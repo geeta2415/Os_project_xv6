@@ -70,6 +70,8 @@ CFLAGS += $(DETFLAGS)
 # Scheduler policy: make qemu SCHED=RR (default) or SCHED=LOTTERY
 SCHED ?= RR
 CFLAGS += -DSCHED_$(SCHED)
+SEED ?= 31535
+CFLAGS += -DSEED=$(SEED)
 CFLAGS += -march=rv64gc
 CFLAGS += -std=gnu99
 CFLAGS += -MD
