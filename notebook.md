@@ -159,3 +159,15 @@ The random seed is 31535, which is Misbah's student ID (it is only five digits, 
 ### (b) A bug we hit
 
 While adding rticks in milestone 2, the kernel panicked at boot with scause=0xd, stval=0x0 and "panic: kerneltrap", before the shell started. addr2line on sepc pointed to holding() in spinlock.c:84, so a lock function was called with a NULL pointer. Stack dumps in gdb did not show the caller, so in the end I printed kernel/trap.c around kerneltrap() and found the cause: my sed edit used the wrong line numbers. It deleted the comment and left the old yield() after the new block, so yield() ran on every trap, even when no process was running. I deleted the stray line, restored the comment and the kernel booted. Lesson: print the exact lines with grep -n or sed -n before editing by line number, and check afterwards.
+
+## Entry 4: AI check
+
+Question asked to ChatGPT: "Explain how scheduler() and sched() cooperate in xv6-riscv, including the locking."
+
+**Imprecise claim.** The answer says scheduler() "searches the process table for a RUNNABLE process" and gives only a round-robin loop. In our tree this is true only for SCHED=RR (kernel/proc.c lines 484-505, p->nsched++ at line 492). With SCHED=LOTTERY (#ifdef at line 451), scheduler() makes two passes: pass 1 adds up p->tickets of RUNNABLE processes, then krand() % total picks a winner, and pass 2 runs the process whose ticket range contains it (p->nsched++ at line 470).
+
+**Also wrong or missing.** Its simplified scheduler() has no intr_off() (line 448), no found flag and wfi when nothing is runnable (line 509), no nsched++, and no mycpu()->intena = 0 after swtch (lines 473 and 497). In section 2 it writes the panic as "sched running", but proc.c:532 has "sched RUNNING".
+
+**Verified correct.** (1) sched() checks p->lock held, noff == 1, state not RUNNING, and interrupts off (proc.c lines 528-534). (2) sched() saves intena (line 536) and restores it after swtch (line 538). (3) The lock is held across swtch, so no other CPU can run the process while its context is still being saved.
+
+K for task 4.1 is 35, the last two digits of Misbah's ERP 31535. Tickets: 10, 40, 20.
