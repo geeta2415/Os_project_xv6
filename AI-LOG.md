@@ -98,3 +98,10 @@ Asked:    how to merge Misbah's branch into mine with git, explanation of propor
 Got:      it commands and conceptual explanations; no scheduler code
 Verified:schedtest 500 spin:10 spin:30 gave 130 and 375 rticks (about 25.7% and 74.3%); usertests -q passed for RR and LOTTERY with CPUS=1 and CPUS=3
 Used:    ran the merge commands myself; all scheduler code was written by Misbah and me
+
+## 2026-12-14 [GB] Milestone 4, task 4.2(b) and report
+Tool:     Claude
+Asked:    concepts: why lottery shares on CPUS=3 stay near one third each; tool help: git/shell commands for the CPUS=3 trials and plot; feedback 
+Got:      explanations, shell commands, and feedback 
+Verified: ran the trials myself and checked the output against data/lottery_cpu3.csv; checked my reflection against my gdb trace, my kerneltrap bug and my lottery pass 2
+Used:     reflection and analysis wording is my own
